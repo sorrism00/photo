@@ -50,7 +50,7 @@
                 </div>
                 <div class="truncate">
                     <h1 class="text-lg font-bold text-slate-900 truncate">Photo Gallery</h1>
-                    <p class="text-xs text-slate-500 truncate">sorrism00 / photo / photos</p>
+                    <p class="text-xs text-slate-500 truncate">sorrism00 / photo</p>
                 </div>
             </div>
 
@@ -136,7 +136,7 @@
         // --- 설정 ---
         const REPO_OWNER = 'sorrism00';
         const REPO_NAME = 'photo';
-        const BASE_PATH = 'photos';
+        const BASE_PATH = '';
 
         // --- 상태 변수 ---
         let currentPath = BASE_PATH;
@@ -177,13 +177,13 @@
 
             try {
                 // 캐시 방지를 위해 timestamp 추가
-                const encodedPath = path.split('/').map(encodeURIComponent).join('/');
-                const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodedPath}?t=${Date.now()}`;
+                const encodedPath = path ? '/' + path.split('/').map(encodeURIComponent).join('/') : '';
+                const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents${encodedPath}?t=${Date.now()}`;
                 const res = await fetch(url, { headers: getHeaders() });
 
                 if (!res.ok) {
                     if (res.status === 404) {
-                        throw new Error(`'${path}' 경로를 찾을 수 없습니다.`);
+                        throw new Error(`'${path || '최상위'}' 경로를 찾을 수 없습니다.`);
                     } else if (res.status === 403) {
                         throw new Error('GitHub API 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.');
                     } else {
@@ -229,10 +229,27 @@
             const container = document.getElementById('breadcrumb');
             container.innerHTML = '';
 
-            const parts = currentPath.split('/');
-            let accPath = '';
+            const parts = currentPath ? currentPath.split('/') : [];
 
+            // 최상위(루트) 버튼
+            const rootBtn = document.createElement('button');
+            const isRoot = parts.length === 0;
+            rootBtn.className = isRoot
+                ? 'px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold flex items-center gap-1'
+                : 'px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors flex items-center gap-1';
+            rootBtn.innerHTML = '<i data-lucide="home" class="w-3.5 h-3.5"></i><span>전체</span>';
+            rootBtn.onclick = () => {
+                if (!isRoot) loadPath('');
+            };
+            container.appendChild(rootBtn);
+
+            let accPath = '';
             parts.forEach((part, idx) => {
+                const sep = document.createElement('span');
+                sep.className = 'text-slate-300';
+                sep.innerHTML = '<i data-lucide="chevron-right" class="w-4 h-4"></i>';
+                container.appendChild(sep);
+
                 accPath = idx === 0 ? part : `${accPath}/${part}`;
                 const targetPath = accPath;
                 const isLast = idx === parts.length - 1;
@@ -246,13 +263,6 @@
                     if (!isLast) loadPath(targetPath);
                 };
                 container.appendChild(btn);
-
-                if (!isLast) {
-                    const sep = document.createElement('span');
-                    sep.className = 'text-slate-300';
-                    sep.innerHTML = '<i data-lucide="chevron-right" class="w-4 h-4"></i>';
-                    container.appendChild(sep);
-                }
             });
             lucide.createIcons();
         }
