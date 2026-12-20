@@ -198,7 +198,7 @@
                 const images = items.filter(item => item.type === 'file' && isJpegFile(item.name)).sort((a, b) => a.name.localeCompare(b.name));
 
                 document.getElementById('loadingState').classList.add('hidden');
-                document.getElementById('itemCount').textContent = `폴더 ${folders.length}개 · 사진 ${images.length}개`;
+                document.getElementById('itemCount').textContent = `사진 ${images.length}개`;
 
                 if (folders.length === 0 && images.length === 0) {
                     document.getElementById('emptyState').classList.remove('hidden');
