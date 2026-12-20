@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sorrism00/photo 갤러리 매니저</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shrink-0">
+                    <i data-lucide="image" class="w-5 h-5"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-lg font-bold text-slate-900 truncate">Photo Gallery</h1>
+                    <p class="text-xs text-slate-500 truncate">sorrism00 / photo / photos</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="loadCurrentPath()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="새로고침">
+                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- 브레드크럼 (경로 네비게이션) -->
+        <nav class="flex items-center justify-between flex-wrap gap-3 mb-6 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+            <div id="breadcrumb" class="flex items-center flex-wrap gap-1 text-sm font-medium">
+                <!-- JS로 동적 생성 -->
+            </div>
+            <div id="itemCount" class="text-xs text-slate-500 font-medium px-2">
+                불러오는 중...
+            </div>
+        </nav>
+
+        <!-- 상태 알림 배너 (오류 / 안내) -->
+        <div id="statusBanner" class="hidden mb-6 p-4 rounded-xl border text-sm flex items-start gap-3">
+            <i id="statusIcon" data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5"></i>
+            <div id="statusMessage" class="flex-1"></div>
+        </div>
+
+        <!-- 로딩 스피너 -->
+        <div id="loadingState" class="flex flex-col items-center justify-center py-20 text-slate-500">
+            <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+            <p class="text-sm font-medium">저장소 데이터를 불러오는 중입니다...</p>
+        </div>
+
+        <!-- 폴더 섹션 -->
+        <section id="foldersSection" class="hidden mb-8">
+            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i data-lucide="folder" class="w-4 h-4"></i> 폴더
+            </h2>
+            <div id="foldersGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <!-- 폴더 카드 동적 생성 -->
+            </div>
+        </section>
+
+        <!-- 이미지 (JPEG/JPG) 섹션 -->
+        <section id="imagesSection" class="hidden mb-8">
+            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i data-lucide="images" class="w-4 h-4"></i> 사진 (JPEG)
+            </h2>
+            <div id="imagesGrid" class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-5 space-y-5">
+                <!-- 이미지 카드 동적 생성 -->
+            </div>
+        </section>
+
+        <!-- 빈 상태 -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center py-20 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-500">
+            <i data-lucide="folder-open" class="w-12 h-12 text-slate-300 mb-3"></i>
+            <p class="text-base font-medium text-slate-700">이 폴더는 비어 있습니다.</p>
+            <p class="text-sm mt-1">표시할 하위 폴더나 JPEG 이미지가 없습니다.</p>
+        </div>
+    </main>
+
+    <!-- 이미지 라이트박스 (확대 보기) -->
+    <div id="lightboxModal" class="fixed inset-0 z-50 hidden flex-col items-center justify-center bg-black/90 backdrop-blur-sm p-4" onclick="closeLightbox(event)">
+        <div class="absolute top-4 right-4 left-4 flex items-center justify-between text-white z-10 pointer-events-none">
+            <span id="lightboxCaption" class="text-sm font-medium bg-black/50 px-3 py-1.5 rounded-lg truncate max-w-[70%] pointer-events-auto"></span>
+            <button onclick="closeLightbox(event, true)" class="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors pointer-events-auto">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <img id="lightboxImage" src="" alt="확대 이미지" class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all duration-300">
+        <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // --- 설정 ---
+        const REPO_OWNER = 'sorrism00';
+        const REPO_NAME = 'photo';
+        const BASE_PATH = 'photos';
+
+        // --- 상태 변수 ---
+        let currentPath = BASE_PATH;
+
+        // --- 초기화 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadPath(BASE_PATH);
+        });
+
+        // --- API 헬퍼 ---
+        function getHeaders() {
+            return {
+                'Accept': 'application/vnd.github.v3+json'
+            };
+        }
+
+        function isJpegFile(filename) {
+            const lower = filename.toLowerCase();
+            return lower.endsWith('.jpeg') || lower.endsWith('.jpg') || lower.endsWith('.jepg');
+        }
+
+        // --- 데이터 로드 및 렌더링 ---
+        function loadCurrentPath() {
+            loadPath(currentPath);
+        }
+
+        async function loadPath(path) {
+            currentPath = path;
+            renderBreadcrumb();
+            hideBanner();
+
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('foldersSection').classList.add('hidden');
+            document.getElementById('imagesSection').classList.add('hidden');
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('itemCount').textContent = '불러오는 중...';
+
+            try {
+                // 캐시 방지를 위해 timestamp 추가
+                const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+                const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodedPath}?t=${Date.now()}`;
+                const res = await fetch(url, { headers: getHeaders() });
+
+                if (!res.ok) {
+                    if (res.status === 404) {
+                        throw new Error(`'${path}' 경로를 찾을 수 없습니다.`);
+                    } else if (res.status === 403) {
+                        throw new Error('GitHub API 요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.');
+                    } else {
+                        throw new Error(`데이터를 불러오지 못했습니다. (HTTP ${res.status})`);
+                    }
+                }
+
+                const data = await res.json();
+                const items = Array.isArray(data) ? data : [data];
+
+                const folders = items.filter(item => item.type === 'dir').sort((a, b) => a.name.localeCompare(b.name));
+                const images = items.filter(item => item.type === 'file' && isJpegFile(item.name)).sort((a, b) => a.name.localeCompare(b.name));
+
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('itemCount').textContent = `폴더 ${folders.length}개 · 사진 ${images.length}개`;
+
+                if (folders.length === 0 && images.length === 0) {
+                    document.getElementById('emptyState').classList.remove('hidden');
+                    document.getElementById('emptyState').classList.add('flex');
+                    return;
+                }
+
+                if (folders.length > 0) {
+                    renderFolders(folders);
+                    document.getElementById('foldersSection').classList.remove('hidden');
+                }
+
+                if (images.length > 0) {
+                    renderImages(images);
+                    document.getElementById('imagesSection').classList.remove('hidden');
+                }
+
+                lucide.createIcons();
+
+            } catch (err) {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('itemCount').textContent = '오류 발생';
+                showBanner(err.message, 'error');
+            }
+        }
+
+        function renderBreadcrumb() {
+            const container = document.getElementById('breadcrumb');
+            container.innerHTML = '';
+
+            const parts = currentPath.split('/');
+            let accPath = '';
+
+            parts.forEach((part, idx) => {
+                accPath = idx === 0 ? part : `${accPath}/${part}`;
+                const targetPath = accPath;
+                const isLast = idx === parts.length - 1;
+
+                const btn = document.createElement('button');
+                btn.className = isLast
+                    ? 'px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-semibold'
+                    : 'px-2.5 py-1 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors';
+                btn.textContent = part;
+                btn.onclick = () => {
+                    if (!isLast) loadPath(targetPath);
+                };
+                container.appendChild(btn);
+
+                if (!isLast) {
+                    const sep = document.createElement('span');
+                    sep.className = 'text-slate-300';
+                    sep.innerHTML = '<i data-lucide="chevron-right" class="w-4 h-4"></i>';
+                    container.appendChild(sep);
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function renderFolders(folders) {
+            const grid = document.getElementById('foldersGrid');
+            grid.innerHTML = '';
+
+            folders.forEach(folder => {
+                const card = document.createElement('div');
+                card.className = 'group bg-white rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all p-4 flex items-center gap-3 cursor-pointer';
+                card.onclick = () => loadPath(folder.path);
+
+                card.innerHTML = `
+                    <div class="bg-amber-50 text-amber-500 p-2.5 rounded-xl shrink-0 group-hover:bg-amber-100 transition-colors">
+                        <i data-lucide="folder" class="w-6 h-6 fill-amber-400/30"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-slate-800 truncate group-hover:text-indigo-600 transition-colors" title="${escapeHtml(folder.name)}">
+                            ${escapeHtml(folder.name)}
+                        </h3>
+                        <p class="text-xs text-slate-400">폴더 열기</p>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        function renderImages(images) {
+            const grid = document.getElementById('imagesGrid');
+            grid.innerHTML = '';
+
+            images.forEach(img => {
+                const card = document.createElement('div');
+                card.className = 'group break-inside-avoid bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col';
+
+                const rawUrl = img.download_url;
+
+                card.innerHTML = `
+                    <div class="relative bg-slate-100 overflow-hidden cursor-zoom-in">
+                        <img src="${rawUrl}" alt="${escapeHtml(img.name)}" loading="lazy"
+                             class="w-full h-auto block group-hover:scale-105 transition-transform duration-300"
+                             onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=Load+Error'">
+                    </div>
+                    <div class="p-3 flex items-center justify-between gap-2 border-t border-slate-100">
+                        <span class="text-xs font-medium text-slate-700 truncate" title="${escapeHtml(img.name)}">${escapeHtml(img.name)}</span>
+                        <a href="${rawUrl}" target="_blank" rel="noopener" class="text-slate-400 hover:text-indigo-600 p-1 shrink-0" title="새 탭에서 원본 보기" onclick="event.stopPropagation()">
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                `;
+
+                const imgWrapper = card.querySelector('.cursor-zoom-in');
+                imgWrapper.onclick = () => openLightbox(rawUrl, img.name);
+
+                grid.appendChild(card);
+            });
+        }
+
+        // --- 라이트박스 ---
+        function openLightbox(src, caption) {
+            document.getElementById('lightboxImage').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLightbox(e, force = false) {
+            if (force || e.target.id === 'lightboxModal') {
+                const modal = document.getElementById('lightboxModal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('lightboxImage').src = '';
+            }
+        }
+
+        // --- UI 유틸리티 ---
+        function showBanner(msg, type = 'error') {
+            const banner = document.getElementById('statusBanner');
+            const text = document.getElementById('statusMessage');
+            banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-700', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-700');
+            if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-700');
+            } else {
+                banner.classList.add('bg-indigo-50', 'border-indigo-200', 'text-indigo-700');
+            }
+            text.textContent = msg;
+        }
+
+        function hideBanner() {
+            document.getElementById('statusBanner').classList.add('hidden');
+        }
+
+        let toastTimer;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toast.classList.remove('hidden', 'bg-emerald-600', 'bg-rose-600', 'bg-slate-800');
+            toast.classList.add('flex');
+
+            if (type === 'success') toast.classList.add('bg-emerald-600');
+            else if (type === 'error') toast.classList.add('bg-rose-600');
+            else toast.classList.add('bg-slate-800');
+
+            toastMsg.textContent = msg;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 3500);
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+    </script>
+</body>
+</html>
