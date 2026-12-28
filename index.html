@@ -332,6 +332,7 @@
                         <label class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="event.stopPropagation()">
                             <input type="checkbox" class="image-checkbox w-4 h-4 accent-indigo-600 cursor-pointer rounded shrink-0" data-path="${escapeHtml(img.path)}">
                             <span class="text-xs font-medium text-slate-700 truncate" title="${escapeHtml(img.name)}">${escapeHtml(img.name)}</span>
+                            <span class="text-[11px] text-slate-400 shrink-0 font-normal">(${formatFileSize(img.size)})</span>
                         </label>
                         <div class="flex items-center gap-0.5 shrink-0">
                             <button type="button" class="download-single-btn text-slate-400 hover:text-indigo-600 p-1 rounded-md hover:bg-indigo-50 transition-colors" title="다운로드">
@@ -542,6 +543,13 @@
             return str.replace(/[&<>"']/g, m => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             })[m]);
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes && bytes !== 0) return '';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
         }
     </script>
 </body>
